@@ -1,27 +1,12 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8" />
+<html lang="es"><head><meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Seguimiento · Cuidados Paliativos</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        brand: {
-          50:'#f0fdfa',100:'#ccfbf1',200:'#99f6e4',300:'#5eead4',400:'#2dd4bf',
-          500:'#14b8a6',600:'#0d9488',700:'#0f766e',800:'#115e59',900:'#134e4a',
-        }
-      },
-      fontFamily: { sans: ['Inter','system-ui','sans-serif'] }
-    }
-  }
-}
+tailwind.config = { theme: { extend: { colors: { brand: { 50:'#f0fdfa',100:'#ccfbf1',200:'#99f6e4',300:'#5eead4',400:'#2dd4bf',500:'#14b8a6',600:'#0d9488',700:'#0f766e',800:'#115e59',900:'#134e4a' } }, fontFamily: { sans: ['Inter','system-ui','sans-serif'] } } } }
 </script>
-<style>
-html, body { font-family: 'Inter', system-ui, sans-serif; }
+<style>html, body { font-family: 'Inter', system-ui, sans-serif; }
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
 .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
@@ -120,10 +105,8 @@ body.is-dragging .visit-card:hover { transform: none; }
     transition: none;
   }
 }
-
 </style>
-</head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+</head><body class="bg-slate-50 text-slate-800 min-h-screen">
 <div class="flex min-h-screen">
 <!-- SIDEBAR (Solo PC) -->
 <aside class="w-64 bg-white border-r border-slate-200 flex-shrink-0 hidden md:flex flex-col sticky top-0 h-screen">
@@ -481,6 +464,45 @@ body.is-dragging .visit-card:hover { transform: none; }
 <div class="flex justify-end gap-2 pt-2">
 <button type="button" class="modal-close px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
 <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2 rounded-lg text-sm font-medium">Mover</button>
+</div>
+</form>
+</div>
+</div>
+
+<!-- MODAL MOVER BLOQUE -->
+<div id="modal-bloque" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+<div class="p-5 border-b border-slate-100 flex items-center justify-between">
+<h3 class="text-lg font-bold text-slate-800">Mover bloque</h3>
+<button class="modal-close text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+</div>
+<form id="form-bloque" class="p-5 space-y-4">
+<input type="hidden" id="bloque-origen">
+<p class="text-xs text-slate-500" id="bloque-origen-label"></p>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Qué</label>
+<select id="bloque-alcance" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-500">
+<option value="mañana">Mañana</option>
+<option value="tarde">Tarde</option>
+<option value="dia">Día completo</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Cómo</label>
+<select id="bloque-modo" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-500">
+<option value="mover">Mover a otro día</option>
+<option value="intercambiar">Intercambiar con otro día</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-600 mb-1">Día</label>
+<select id="bloque-destino" required class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-500"></select>
+</div>
+<p class="text-xs text-slate-600 leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-3" id="bloque-preview"></p>
+<p class="text-[11px] text-slate-400">Solo esta semana. La semana que viene vuelve a quedar como siempre.</p>
+<div class="flex justify-end gap-2 pt-2">
+<button type="button" class="modal-close px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+<button type="submit" id="bloque-submit" class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2 rounded-lg text-sm font-medium">Mover</button>
 </div>
 </form>
 </div>
@@ -1416,13 +1438,6 @@ const porEvolucion = visitaHecha(v.pacienteId, v.fechaVisitaSemana);
 const manual = !porEvolucion && (v.fechasHechas||[]).includes(v.fechaVisitaSemana);
 return { hecha: porEvolucion || manual, manual };
 }
-function chipMovida(v) {
-const destino = v.movidoA;
-return `<div class="flex items-center justify-between gap-1 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1.5 mb-2 text-[10px] text-blue-700">
-<span>↪️ Pasó a ${esc(destino.dia)} ${esc(destino.hora||'')}</span>
-<button data-action="deshacer-movida" data-id="${v.id}" data-semana="${v.semanaMovidaKey||''}" class="text-blue-400 hover:text-blue-700" title="Deshacer">✕</button>
-</div>`;
-}
 
 /* ============================================================
 CHECKLIST ADMINISTRATIVO: estado de la última evolución cargada
@@ -1693,10 +1708,7 @@ const fechaISO = isoDate(fecha);
 const isToday = fechaISO === hoyISO;
 const items = porDia[d];
 const realItems = items.filter(v => !v.movida);
-const movedItems = items.filter(v => v.movida);
 let html = `<div class="day-column p-2 ${isToday ? 'today-col' : 'bg-white'}">`;
-
-movedItems.forEach(v => { html += chipMovida(v); });
 
 if (realItems.length === 0) {
 html += `<button data-action="add-agenda" data-dia="${d}" class="w-full min-h-[80px] border-2 border-dashed border-slate-200 rounded-lg text-slate-300 hover:border-brand-300 hover:text-brand-500 text-xs transition flex items-center justify-center">+ visita</button>`;
@@ -1707,7 +1719,10 @@ if (mañana > 0 || tarde > 0) {
 html += `<div class="flex gap-1 mb-2 text-[9px]">
 ${mañana > 0 ? `<button type="button" data-action="ruta-turno" data-dia="${d}" data-turno="mañana" title="${esc(tituloRuta('mañana'))}" class="flex-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded px-1 py-0.5 text-center font-medium">🌅 ${mañana} 🗺️</button>` : ''}
 ${tarde > 0 ? `<button type="button" data-action="ruta-turno" data-dia="${d}" data-turno="tarde" title="${esc(tituloRuta('tarde'))}" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded px-1 py-0.5 text-center font-medium">🌇 ${tarde} 🗺️</button>` : ''}
+<button type="button" data-action="abrir-mover-bloque" data-dia="${d}" title="Mover o intercambiar este bloque, solo esta semana" class="px-1.5 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded font-medium">↦</button>
 </div>`;
+} else {
+html += `<button type="button" data-action="abrir-mover-bloque" data-dia="${d}" class="w-full mb-2 text-[10px] font-medium text-slate-500 hover:text-brand-700 border border-slate-200 rounded px-1 py-1">↦ Mover bloque</button>`;
 }
 }
 const comprimido = diaEstaComprimido(realItems.length);
@@ -1762,7 +1777,6 @@ ${count > 0 ? `<span class="text-[9px] ${isActive ? 'text-white/80' : 'text-bran
 const diaNombre = DIAS[selectedDayMobile];
 const itemsDelDia = visitas.filter(v => v.diaSemana === diaNombre).sort((a,b) => (a.horaInicio||'').localeCompare(b.horaInicio||''));
 const items = itemsDelDia.filter(v => !v.movida);
-const movidas = itemsDelDia.filter(v => v.movida);
 const content = document.getElementById('mobile-day-content');
 const fecha = new Date(lunes); fecha.setDate(lunes.getDate() + selectedDayMobile);
 const fechaISO = isoDate(fecha);
@@ -1776,12 +1790,13 @@ let html = `<div class="flex items-center justify-between mb-4">
 <h3 class="text-base font-bold text-slate-800">${diaNombre} ${fecha.getDate()}/${fecha.getMonth()+1}</h3>
 <p class="text-xs text-slate-500">${isToday ? '📍 Hoy' : items.length + ' visita' + (items.length !== 1 ? 's' : '')}</p>
 </div>
+<div class="flex items-center gap-2">
+${items.length ? `<button data-action="abrir-mover-bloque" data-dia="${diaNombre}" class="border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50">↦ Bloque</button>` : ''}
 <button data-action="add-agenda" data-dia="${diaNombre}" class="bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1">
 <span>➕</span> Agregar
 </button>
+</div>
 </div>`;
-
-movidas.forEach(v => { html += chipMovida(v); });
 
 if (items.length === 0) {
 html += `<div class="text-center py-8 text-slate-400">
@@ -3046,6 +3061,116 @@ e.stopPropagation();
 }, true);
 }
 
+function visitasDelBloque(dia, alcance) {
+return getVisitasForWeek(weekOffset)
+.filter(v => !v.movida && v.diaSemana === dia && (alcance === 'dia' || v.turno === alcance))
+.sort((a, b) => saneaHoraFront(a.horaInicio).localeCompare(saneaHoraFront(b.horaInicio)));
+}
+function horasAlMover(grupo, ocupantes) {
+const orden = grupo.slice().sort((a, b) => saneaHoraFront(a.horaInicio).localeCompare(saneaHoraFront(b.horaInicio)));
+if (!orden.length) return [];
+if (!ocupantes.length) return orden.map(v => ({ v, hora: saneaHoraFront(v.horaInicio) }));
+const ultima = ocupantes.map(v => saneaHoraFront(v.horaInicio)).sort().pop();
+const base = addMinutes(ultima, PASO_ENTRE_VISITAS);
+const t0 = minutosDeHora(orden[0].horaInicio);
+return orden.map(v => ({ v, hora: sumarMinutos(base, minutosDeHora(v.horaInicio) - t0) }));
+}
+function planBloque(diaOrigen, diaDestino, alcance, modo) {
+const partes = alcance === 'dia' ? ['mañana', 'tarde'] : [alcance];
+const planes = [];
+partes.forEach(turno => {
+const grupo = visitasDelBloque(diaOrigen, turno);
+if (modo === 'intercambiar') {
+const otros = visitasDelBloque(diaDestino, turno);
+grupo.forEach(v => planes.push({ v, dia: diaDestino, hora: saneaHoraFront(v.horaInicio) }));
+otros.forEach(v => planes.push({ v, dia: diaOrigen, hora: saneaHoraFront(v.horaInicio) }));
+} else {
+const ocupantes = visitasDelBloque(diaDestino, turno);
+horasAlMover(grupo, ocupantes).forEach(p => planes.push({ v: p.v, dia: diaDestino, hora: p.hora }));
+}
+});
+return planes;
+}
+function moverVisitaEstaSemana(visita, nuevoDia, nuevaHora) {
+const a = state.agenda.find(x => sameId(x.id, visita.id));
+if (!a) return;
+nuevaHora = saneaHoraFront(nuevaHora);
+if (a.recurrente === false) {
+a.diaSemana = nuevoDia;
+a.horaInicio = nuevaHora;
+a.semanaEspecifica = isoDate(getWeekStart(weekOffset));
+state.agenda.forEach(orig => {
+let toco = false;
+(orig.semanasSaltadas || []).forEach(s => {
+if (typeof s === 'object' && s.movidoA && sameId(s.movidoA.agendaIdDestino, a.id)) {
+s.movidoA.dia = nuevoDia;
+s.movidoA.hora = nuevaHora;
+toco = true;
+}
+});
+if (toco) pushRow('Agenda', orig);
+});
+pushRow('Agenda', a);
+return;
+}
+moverRecurrenteEstaSemana(a, nuevoDia, nuevaHora);
+}
+function etiquetaBloque(alcance) {
+if (alcance === 'mañana') return 'a la mañana';
+if (alcance === 'tarde') return 'a la tarde';
+return 'del día';
+}
+function nombresBloque(visitas) {
+return visitas.map(v => {
+const p = pacienteById(v.pacienteId);
+return (p ? nombreCompleto(p) : 'Paciente') + ' ' + saneaHoraFront(v.horaInicio);
+}).join(', ');
+}
+function actualizarPreviewBloque() {
+const origen = document.getElementById('bloque-origen').value;
+const destino = document.getElementById('bloque-destino').value;
+const alcance = document.getElementById('bloque-alcance').value;
+const modo = document.getElementById('bloque-modo').value;
+const grupo = visitasDelBloque(origen, alcance);
+const otros = modo === 'intercambiar' ? visitasDelBloque(destino, alcance) : [];
+const btn = document.getElementById('bloque-submit');
+btn.textContent = modo === 'intercambiar' ? 'Intercambiar' : 'Mover';
+if (!grupo.length && !otros.length) {
+document.getElementById('bloque-preview').textContent = 'No hay visitas en ese bloque.';
+btn.disabled = true;
+return;
+}
+btn.disabled = false;
+const donde = etiquetaBloque(alcance);
+if (modo === 'intercambiar') {
+document.getElementById('bloque-preview').textContent = `Se intercambian ${origen.toLowerCase()} ${donde} (${nombresBloque(grupo) || 'nadie'}) y ${destino.toLowerCase()} ${donde} (${nombresBloque(otros) || 'nadie'}). Cada uno conserva su horario. Solo esta semana.`;
+return;
+}
+const ocupado = alcance === 'dia'
+? (visitasDelBloque(destino, 'mañana').length + visitasDelBloque(destino, 'tarde').length) > 0
+: visitasDelBloque(destino, alcance).length > 0;
+const extra = ocupado ? ' Si ese bloque ya tiene visitas, las que llegan quedan después de la última y se mantienen los huecos.' : ' Cada uno conserva su horario.';
+document.getElementById('bloque-preview').textContent = `Pasan al ${destino.toLowerCase()} ${donde}: ${nombresBloque(grupo)}.${extra} Solo esta semana.`;
+}
+function openModalMoverBloque(dia) {
+document.getElementById('bloque-origen').value = dia;
+document.getElementById('bloque-origen-label').textContent = dia + ', solo esta semana';
+const sel = document.getElementById('bloque-destino');
+const destinoActual = sel.value;
+sel.innerHTML = DIAS.filter(d => d !== dia).map(d => `<option value="${d}">${d}</option>`).join('');
+if (destinoActual && destinoActual !== dia) sel.value = destinoActual;
+else {
+const idx = DIAS.indexOf(dia);
+sel.value = DIAS[(idx + 1) % DIAS.length];
+}
+const manana = visitasDelBloque(dia, 'mañana').length;
+const tarde = visitasDelBloque(dia, 'tarde').length;
+document.getElementById('bloque-alcance').value = manana ? 'mañana' : (tarde ? 'tarde' : 'dia');
+document.getElementById('bloque-modo').value = 'mover';
+actualizarPreviewBloque();
+document.getElementById('modal-bloque').classList.remove('hidden');
+}
+
 function openModalMover(agendaVisitaId) {
 // agendaVisitaId es el id de la OCURRENCIA (viene de getVisitasForWeek, que copia el id
 // del agenda original salvo que sea una visita puntual — en ambos casos coincide con
@@ -3086,6 +3211,25 @@ moverRecurrenteEstaSemana(a, nuevoDia, nuevaHora);
 saveLocal();
 closeModal('modal-mover'); renderAll();
 toast('Visita movida a ' + nuevoDia);
+});
+
+['bloque-alcance', 'bloque-modo', 'bloque-destino'].forEach(id => {
+document.getElementById(id).addEventListener('change', actualizarPreviewBloque);
+});
+document.getElementById('form-bloque').addEventListener('submit', (e) => {
+e.preventDefault();
+const origen = document.getElementById('bloque-origen').value;
+const destino = document.getElementById('bloque-destino').value;
+const alcance = document.getElementById('bloque-alcance').value;
+const modo = document.getElementById('bloque-modo').value;
+if (!origen || !destino || origen === destino) return;
+const planes = planBloque(origen, destino, alcance, modo);
+if (!planes.length) { toast('No hay visitas en ese bloque', 'info'); return; }
+planes.forEach(p => moverVisitaEstaSemana(p.v, p.dia, p.hora));
+saveLocal();
+closeModal('modal-bloque');
+renderAll();
+toast(modo === 'intercambiar' ? 'Bloques intercambiados, solo esta semana' : 'Bloque movido, solo esta semana');
 });
 
 /* ============================================================
@@ -3416,6 +3560,7 @@ switch(action) {
 case 'ver-agenda': openModalAgenda(btn.dataset.id); break;
 case 'edit-agenda': e.stopPropagation(); openModalAgenda(btn.dataset.id); break;
 case 'abrir-mover': e.stopPropagation(); openModalMover(btn.dataset.id); break;
+case 'abrir-mover-bloque': e.stopPropagation(); openModalMoverBloque(btn.dataset.dia); break;
 case 'toggle-card-expandida': {
 const id = btn.dataset.id;
 if (cardsToggleadas.has(id)) cardsToggleadas.delete(id);
@@ -3747,5 +3892,4 @@ setTimeout(syncWithSheets, 500);
 startPaliativos();
 
 </script>
-</body>
-</html>
+</body></html>
