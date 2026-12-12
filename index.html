@@ -232,6 +232,7 @@ body.is-dragging .visit-card:hover { transform: none; }
 
 <!-- VISTA DESKTOP -->
 <div class="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+<div id="agenda-dias-ocultos" class="hidden"></div>
 <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200" id="agenda-header"></div>
 <div class="grid grid-cols-7 divide-x divide-slate-200" id="agenda-grid"></div>
 </div>
@@ -649,6 +650,18 @@ viewMode: 'cards'
 const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const DIAS_CORTO = ['L','M','X','J','V','S','D'];
 const DIA_IDX = { Lunes:0, Martes:1, Miércoles:2, Jueves:3, Viernes:4, Sábado:5, Domingo:6 };
+let diasOcultos = cargarDiasOcultos();
+function cargarDiasOcultos() {
+try {
+const raw = localStorage.getItem('paliativos_dias_ocultos');
+if (raw === null) return new Set(['Sábado', 'Domingo']);
+const lista = JSON.parse(raw).filter(d => DIAS.includes(d));
+return new Set(lista);
+} catch (e) { return new Set(['Sábado', 'Domingo']); }
+}
+function guardarDiasOcultos() {
+try { localStorage.setItem('paliativos_dias_ocultos', JSON.stringify([...diasOcultos])); } catch (e) {}
+}
 
 let weekOffset = 0;
 let selectedDayMobile = null;
@@ -1691,25 +1704,45 @@ const { lunes, domingo } = getWeekRange(weekOffset);
 const hoy = new Date(); hoy.setHours(0,0,0,0);
 const hoyISO = isoDate(hoy);
 const header = document.getElementById('agenda-header');
-header.innerHTML = DIAS.map((d, i) => {
+const grid = document.getElementById('agenda-grid');
+const bar = document.getElementById('agenda-dias-ocultos');
+const visitas = getVisitasForWeek(weekOffset);
+const pacientesMap = new Map(state.pacientes.map(p => [String(p.id).trim(), p]));
+const porDia = {};
+DIAS.forEach(d => porDia[d] = []);
+visitas.forEach(v => { if (porDia[v.diaSemana]) porDia[v.diaSemana].push(v); });
+DIAS.forEach(d => porDia[d].sort((a,b) => (a.horaInicio||'').localeCompare(b.horaInicio||'')));
+const visibles = DIAS.filter(d => !diasOcultos.has(d));
+const diasGrid = visibles.length ? visibles : DIAS;
+const cols = `repeat(${diasGrid.length}, minmax(0, 1fr))`;
+header.style.gridTemplateColumns = cols;
+grid.style.gridTemplateColumns = cols;
+const ocultos = visibles.length ? DIAS.filter(d => diasOcultos.has(d)) : [];
+if (!ocultos.length || !visibles.length) {
+bar.className = 'hidden';
+bar.innerHTML = '';
+} else {
+bar.className = 'flex flex-wrap items-center gap-1 px-2 py-1 bg-slate-50 border-b border-slate-200';
+bar.innerHTML = ocultos.map(d => {
+const n = (porDia[d] || []).filter(v => !v.movida).length;
+const tono = n ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-500';
+return `<button type="button" data-action="mostrar-dia" data-dia="${esc(d)}" title="Mostrar ${esc(d)}" class="text-[10px] px-2 py-0.5 rounded-full border ${tono} hover:border-brand-300">+ ${esc(d.slice(0,3))}${n ? ' · ' + n : ''}</button>`;
+}).join('');
+}
+header.innerHTML = diasGrid.map((d) => {
+const i = DIAS.indexOf(d);
 const fecha = new Date(lunes); fecha.setDate(lunes.getDate() + i);
 const fechaISO = isoDate(fecha);
 const isToday = fechaISO === hoyISO;
-return `<div class="p-3 text-center border-l border-slate-200 ${isToday ? 'bg-brand-50' : 'bg-slate-50'}">
+return `<div class="px-1 pt-1 pb-2 text-center border-l border-slate-200 ${isToday ? 'bg-brand-50' : 'bg-slate-50'}">
+<button type="button" data-action="ocultar-dia" data-dia="${esc(d)}" title="Ocultar ${esc(d)}" class="text-[10px] leading-none text-slate-300 hover:text-slate-600 px-1">✕</button>
 <p class="text-[10px] font-semibold text-slate-500 uppercase">${d.slice(0,3)}</p>
 <p class="text-sm font-bold ${isToday ? 'text-brand-700' : 'text-slate-800'}">${fecha.getDate()}</p>
 </div>`;
 }).join('');
 
-const visitas = getVisitasForWeek(weekOffset);
-const pacientesMap = new Map(state.pacientes.map(p => [String(p.id).trim(), p]));
-const grid = document.getElementById('agenda-grid');
-const porDia = {};
-DIAS.forEach(d => porDia[d] = []);
-visitas.forEach(v => { if (porDia[v.diaSemana]) porDia[v.diaSemana].push(v); });
-DIAS.forEach(d => porDia[d].sort((a,b) => (a.horaInicio||'').localeCompare(b.horaInicio||'')));
-
-grid.innerHTML = DIAS.map((d, i) => {
+grid.innerHTML = diasGrid.map((d) => {
+const i = DIAS.indexOf(d);
 const fecha = new Date(lunes); fecha.setDate(lunes.getDate() + i);
 const fechaISO = isoDate(fecha);
 const isToday = fechaISO === hoyISO;
@@ -3558,6 +3591,23 @@ case 'ver-agenda': openModalAgenda(btn.dataset.id); break;
 case 'edit-agenda': e.stopPropagation(); openModalAgenda(btn.dataset.id); break;
 case 'abrir-mover': e.stopPropagation(); openModalMover(btn.dataset.id); break;
 case 'abrir-mover-bloque': e.stopPropagation(); openModalMoverBloque(btn.dataset.dia); break;
+case 'ocultar-dia': {
+e.preventDefault();
+e.stopPropagation();
+if (DIAS.filter(d => !diasOcultos.has(d)).length <= 1) break;
+diasOcultos.add(btn.dataset.dia);
+guardarDiasOcultos();
+renderAgendaDesktop();
+break;
+}
+case 'mostrar-dia': {
+e.preventDefault();
+e.stopPropagation();
+diasOcultos.delete(btn.dataset.dia);
+guardarDiasOcultos();
+renderAgendaDesktop();
+break;
+}
 case 'toggle-card-expandida': {
 const id = btn.dataset.id;
 if (cardsToggleadas.has(id)) cardsToggleadas.delete(id);
