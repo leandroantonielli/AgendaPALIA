@@ -13,6 +13,31 @@ tailwind.config = { theme: { extend: { colors: { brand: { 50:'#f0fdfa',100:'#ccf
 .view { display: none; }
 .view.active { display: block; }
 .nav-btn.active { background: linear-gradient(135deg, #0d9488, #14b8a6); color: white; box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
+#app-sidebar { transition: margin-left 0.22s ease, opacity 0.18s ease; }
+body.sidebar-oculta { overflow-x: hidden; }
+body.sidebar-oculta #app-sidebar { margin-left: -16rem; opacity: 0; pointer-events: none; }
+.sidebar-tab {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 0;
+  z-index: 40;
+  width: 22px;
+  height: 72px;
+  margin-top: -36px;
+  border: 1px solid #e2e8f0;
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  background: white;
+  color: #475569;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  font-size: 18px;
+  line-height: 1;
+}
+.sidebar-tab:hover { background: #f8fafc; color: #0f766e; }
+@media (min-width: 768px) {
+  body.sidebar-oculta .sidebar-tab { display: flex; align-items: center; justify-content: center; }
+}
 .fade-in { animation: fadeIn 0.25s ease-out; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity:1; transform: translateY(0);} }
 .toast { animation: slideIn 0.3s ease-out; }
@@ -109,14 +134,15 @@ body.is-dragging .visit-card:hover { transform: none; }
 </head><body class="bg-slate-50 text-slate-800 min-h-screen">
 <div class="flex min-h-screen">
 <!-- SIDEBAR (Solo PC) -->
-<aside class="w-64 bg-white border-r border-slate-200 flex-shrink-0 hidden md:flex flex-col sticky top-0 h-screen">
-<div class="p-6 border-b border-slate-100">
+<aside id="app-sidebar" class="w-64 bg-white border-r border-slate-200 flex-shrink-0 hidden md:flex flex-col sticky top-0 h-screen">
+<div class="p-4 border-b border-slate-100">
 <div class="flex items-center gap-3">
-<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white text-xl">🩺</div>
-<div>
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white text-xl shrink-0">🩺</div>
+<div class="min-w-0 flex-1">
 <h1 class="font-bold text-slate-800 leading-tight">Cuidados</h1>
 <p class="text-xs text-slate-500">Paliativos · Seguimiento</p>
 </div>
+<button type="button" id="btn-ocultar-menu" title="Ocultar menú" aria-label="Ocultar menú" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center shrink-0 text-lg leading-none">‹</button>
 </div>
 </div>
 <nav class="flex-1 p-4 space-y-2 overflow-y-auto scrollbar-thin">
@@ -147,6 +173,7 @@ body.is-dragging .visit-card:hover { transform: none; }
 </aside>
 <!-- MAIN -->
 <main class="flex-1 flex flex-col min-w-0">
+<button type="button" id="btn-mostrar-menu" title="Mostrar menú" aria-label="Mostrar menú" class="sidebar-tab">›</button>
 <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
 <div class="flex items-center gap-2">
 <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white">🩺</div>
@@ -3706,6 +3733,14 @@ break;
 TOP ACTIONS
 ============================================================ */
 document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+function aplicarSidebar(oculta) {
+document.body.classList.toggle('sidebar-oculta', oculta);
+try { localStorage.setItem('paliativos_sidebar_oculta', oculta ? '1' : '0'); } catch (e) {}
+}
+document.getElementById('btn-ocultar-menu').addEventListener('click', () => aplicarSidebar(true));
+document.getElementById('btn-mostrar-menu').addEventListener('click', () => aplicarSidebar(false));
+try { if (localStorage.getItem('paliativos_sidebar_oculta') === '1') aplicarSidebar(true); } catch (e) {}
 
 function switchView(view) {
 document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
