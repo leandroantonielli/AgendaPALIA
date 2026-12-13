@@ -1175,7 +1175,7 @@ return `${dia} ${parseInt(p[2], 10)}/${parseInt(p[1], 10)}`;
 function mensajeAvisoVisita(v, p) {
 const dia = etiquetaDiaVisita(v);
 const franja = franjaAviso(v.horaInicio);
-const cierre = 'Avisame si no podes en esa franja horaria';
+const cierre = 'Avisame cualquier cosa';
 const paciente = (p && String(p.nombre || '').trim()) || 'el paciente';
 let quien = '';
 if (p && p.contactoDe === 'familiar') quien = String(p.contactoNombre || '').trim();
